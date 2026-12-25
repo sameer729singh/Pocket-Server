@@ -1,0 +1,2221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Exness-Style WebTerminal — Pocket Server</title>
+    <style>
+      :root {
+        --bg-root: #0e1519;
+        --bg-panel: #141d22;
+        --bg-elev: #1a252c;
+        --bg-hover: #212e36;
+        --border: #233038;
+        --border-strong: #31414b;
+        --text: #eef2f5;
+        --text-dim: #9aa7b0;
+        --text-muted: #6c7b85;
+        --yellow: #f5c400;
+        --yellow-dim: rgba(245, 196, 0, 0.14);
+        --red: #eb483f;
+        --red-bg: rgba(235, 72, 63, 0.14);
+        --blue: #228be6;
+        --blue-bg: rgba(34, 139, 230, 0.14);
+        --green: #20c997;
+        --green-bg: rgba(32, 201, 151, 0.14);
+      }
+
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--bg-root);
+        color: var(--text);
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 12px;
+        -webkit-font-smoothing: antialiased;
+      }
+      .mono {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Shell */
+      .terminal {
+        display: grid;
+        grid-template-rows: 46px 36px minmax(380px, 1fr) 210px 30px;
+        height: 100vh;
+        min-height: 680px;
+        overflow: hidden;
+      }
+
+      /* Top bar */
+      .topbar {
+        background: var(--bg-panel);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px;
+        gap: 10px;
+        min-width: 0;
+      }
+      .brand-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+      .wordmark {
+        color: var(--yellow);
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        text-decoration: none;
+        user-select: none;
+      }
+      .brand-sub {
+        color: var(--text-muted);
+        font-size: 11px;
+        white-space: nowrap;
+        border-left: 1px solid var(--border);
+        padding-left: 10px;
+      }
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .account-chip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      .env-badge {
+        color: var(--green);
+        background: var(--green-bg);
+        font-size: 10px;
+        font-weight: 600;
+        padding: 1px 6px;
+        border-radius: 4px;
+        text-transform: uppercase;
+      }
+      .top-btn {
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+        color: var(--text-dim);
+        border-radius: 6px;
+        padding: 5px 10px;
+        font-size: 11.5px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
+      .top-btn:hover { background: var(--bg-hover); color: var(--text); }
+      .top-btn.yellow {
+        background: var(--yellow);
+        border-color: var(--yellow);
+        color: #111;
+        font-weight: 600;
+      }
+
+      /* Instrument tabs */
+      .symbar {
+        background: var(--bg-root);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: stretch;
+        padding: 0 8px;
+        gap: 2px;
+        overflow-x: auto;
+      }
+      .sym-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0 14px;
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid transparent;
+        color: var(--text-dim);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .sym-tab:hover { color: var(--text); background: var(--bg-panel); }
+      .sym-tab.active {
+        color: var(--text);
+        border-bottom-color: var(--yellow);
+        background: var(--bg-panel);
+      }
+      .sym-tab .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--yellow);
+        flex-shrink: 0;
+      }
+      .sym-add {
+        background: transparent;
+        border: none;
+        color: var(--text-dim);
+        padding: 0 12px;
+        font-size: 16px;
+        cursor: pointer;
+      }
+      .sym-add:hover { color: var(--text); background: var(--bg-panel); }
+
+      /* Center workspace */
+      .workspace {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr) 268px;
+        min-height: 0;
+        min-width: 0;
+        overflow: hidden;
+      }
+
+      /* Left drawing toolbar */
+      .toolrail {
+        background: var(--bg-panel);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 8px 0;
+        gap: 4px;
+      }
+      .tool-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 5px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      .tool-btn:hover { background: var(--bg-hover); color: var(--text); }
+      .tool-btn.active {
+        background: var(--yellow-dim);
+        border-color: rgba(245, 196, 0, 0.35);
+        color: var(--yellow);
+      }
+      .tool-sep {
+        width: 22px;
+        height: 1px;
+        background: var(--border);
+        margin: 4px 0;
+      }
+
+      /* Chart area */
+      .chart-pane {
+        display: grid;
+        grid-template-rows: 36px minmax(0, 1fr) 26px;
+        min-width: 0;
+        min-height: 0;
+        background: var(--bg-root);
+        position: relative;
+      }
+      .chart-toolbar {
+        background: var(--bg-panel);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 10px;
+        gap: 8px;
+        overflow-x: auto;
+      }
+      .tf-group {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .tf-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-dim);
+        padding: 4px 7px;
+        border-radius: 4px;
+        font-size: 11.5px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .tf-btn:hover { background: var(--bg-hover); color: var(--text); }
+      .tf-btn.active {
+        background: var(--bg-elev);
+        color: var(--yellow);
+        font-weight: 600;
+      }
+      .chart-wrap {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+      }
+      canvas#chartCanvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+      }
+      .ohlc-overlay {
+        position: absolute;
+        top: 10px;
+        left: 12px;
+        right: 84px;
+        pointer-events: none;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        font-size: 11px;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+      }
+      .ohlc-sym {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .chart-status-banner {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        padding: 20px;
+      }
+      .chart-status-card {
+        pointer-events: auto;
+        background: rgba(20, 29, 34, 0.94);
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        padding: 14px 18px;
+        max-width: 380px;
+        text-align: center;
+        color: var(--text-dim);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .chart-footer {
+        background: var(--bg-panel);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 10px;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      /* Right Order Ticket */
+      .ticket {
+        background: var(--bg-panel);
+        border-left: 1px solid var(--border);
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        overflow-y: auto;
+        min-height: 0;
+      }
+      .ticket-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .quote-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        position: relative;
+      }
+      .quote-btn {
+        border-radius: 6px;
+        padding: 9px 10px;
+        text-align: left;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: var(--bg-elev);
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        transition: border-color 0.12s, background 0.12s;
+      }
+      .quote-btn.sell {
+        border-color: rgba(235, 72, 63, 0.55);
+      }
+      .quote-btn.sell:hover, .quote-btn.sell.selected {
+        background: var(--red-bg);
+        border-color: var(--red);
+      }
+      .quote-btn.buy {
+        border-color: rgba(34, 139, 230, 0.55);
+        text-align: right;
+      }
+      .quote-btn.buy:hover, .quote-btn.buy.selected {
+        background: var(--blue-bg);
+        border-color: var(--blue);
+      }
+      .quote-label {
+        font-size: 10.5px;
+        font-weight: 600;
+      }
+      .quote-btn.sell .quote-label { color: var(--red); }
+      .quote-btn.buy .quote-label { color: var(--blue); }
+      .quote-price {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .spread-pill {
+        position: absolute;
+        left: 50%;
+        bottom: -8px;
+        transform: translateX(-50%);
+        background: var(--bg-root);
+        border: 1px solid var(--border-strong);
+        border-radius: 4px;
+        padding: 1px 6px;
+        font-size: 10px;
+        color: var(--text-dim);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .ratio-wrap {
+        margin-top: 6px;
+        display: grid;
+        gap: 4px;
+      }
+      .ratio-bar {
+        display: flex;
+        height: 4px;
+        border-radius: 99px;
+        overflow: hidden;
+        background: var(--bg-elev);
+        gap: 2px;
+      }
+      .ratio-sell { background: var(--red); }
+      .ratio-buy { background: var(--blue); }
+      .ratio-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10.5px;
+        color: var(--text-muted);
+      }
+
+      .seg-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-bottom: 1px solid var(--border);
+      }
+      .seg-tab {
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid transparent;
+        color: var(--text-dim);
+        padding: 7px 0;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .seg-tab.active {
+        color: var(--text);
+        border-bottom-color: var(--text);
+      }
+
+      .field {
+        display: grid;
+        gap: 5px;
+      }
+      .field-label {
+        font-size: 11px;
+        color: var(--text-dim);
+        display: flex;
+        justify-content: space-between;
+      }
+      .stepper {
+        display: grid;
+        grid-template-columns: 1fr 30px 30px;
+        border: 1px solid var(--border-strong);
+        border-radius: 5px;
+        overflow: hidden;
+        background: var(--bg-root);
+      }
+      .stepper input {
+        background: transparent;
+        border: none;
+        color: var(--text);
+        padding: 7px 9px;
+        font-size: 12px;
+        min-width: 0;
+        outline: none;
+      }
+      .stepper button {
+        background: var(--bg-elev);
+        border: none;
+        border-left: 1px solid var(--border);
+        color: var(--text-dim);
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .stepper button:hover { background: var(--bg-hover); color: var(--text); }
+
+      .confirm-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+        font-size: 11px;
+        color: var(--text-dim);
+        cursor: pointer;
+        line-height: 1.4;
+      }
+      .confirm-box input { margin-top: 2px; }
+
+      .exec-btn {
+        border: none;
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #fff;
+        cursor: pointer;
+      }
+      .exec-btn.buy { background: var(--blue); }
+      .exec-btn.sell { background: var(--red); }
+      .exec-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .ticket-note {
+        font-size: 10.5px;
+        color: var(--text-muted);
+        line-height: 1.4;
+      }
+
+      /* Bottom positions panel */
+      .positions-pane {
+        background: var(--bg-panel);
+        border-top: 1px solid var(--border);
+        display: grid;
+        grid-template-rows: 34px minmax(0, 1fr);
+        min-width: 0;
+        min-height: 0;
+      }
+      .pos-header {
+        display: flex;
+        align-items: stretch;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+        padding: 0 12px;
+        gap: 10px;
+      }
+      .pos-tabs {
+        display: flex;
+        align-items: stretch;
+        gap: 14px;
+      }
+      .pos-tab {
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid transparent;
+        color: var(--text-dim);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 2px;
+      }
+      .pos-tab.active {
+        color: var(--text);
+        border-bottom-color: var(--text);
+      }
+      .pos-count {
+        background: var(--bg-elev);
+        color: var(--text-dim);
+        border-radius: 99px;
+        padding: 0 6px;
+        font-size: 10.5px;
+      }
+      .table-scroll {
+        overflow: auto;
+        min-height: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11.5px;
+        white-space: nowrap;
+      }
+      thead th {
+        position: sticky;
+        top: 0;
+        background: var(--bg-panel);
+        color: var(--text-muted);
+        font-weight: 500;
+        text-align: left;
+        padding: 7px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      thead th.num, tbody td.num { text-align: right; }
+      tbody td {
+        padding: 7px 12px;
+        border-bottom: 1px solid rgba(35, 48, 56, 0.55);
+        color: var(--text);
+      }
+      tbody tr:hover { background: var(--bg-elev); }
+      .side-sell { color: var(--red); font-weight: 600; }
+      .side-buy { color: var(--blue); font-weight: 600; }
+      .close-x {
+        background: transparent;
+        border: 1px solid var(--border-strong);
+        color: var(--text-dim);
+        border-radius: 4px;
+        padding: 2px 7px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .close-x:hover { border-color: var(--red); color: var(--red); }
+
+      /* Bottom account metrics bar */
+      .status-bar {
+        background: var(--bg-root);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px;
+        gap: 12px;
+        font-size: 11px;
+        color: var(--text-dim);
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+      .metrics-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .metrics-row b { color: var(--text); font-weight: 600; margin-left: 4px; }
+
+      /* Modals & Toasts */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 10, 14, 0.72);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        padding: 16px;
+      }
+      .modal-backdrop.open { display: flex; }
+      .modal {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-strong);
+        border-radius: 10px;
+        width: 100%;
+        max-width: 420px;
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .modal h3 { margin: 0; font-size: 14px; }
+      .modal input {
+        width: 100%;
+        background: var(--bg-root);
+        border: 1px solid var(--border-strong);
+        color: var(--text);
+        border-radius: 6px;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .inst-list {
+        max-height: 280px;
+        overflow-y: auto;
+        display: grid;
+        gap: 2px;
+      }
+      .inst-item {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--text);
+        text-align: left;
+        padding: 7px 10px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .inst-item:hover { background: var(--bg-hover); border-color: var(--border); }
+
+      .toast {
+        position: fixed;
+        left: 16px;
+        bottom: 42px;
+        background: var(--bg-elev);
+        border: 1px solid var(--border-strong);
+        border-left: 3px solid var(--green);
+        border-radius: 8px;
+        padding: 10px 14px;
+        max-width: 340px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        z-index: 60;
+        display: none;
+        font-size: 12px;
+      }
+      .toast.open { display: block; }
+      .toast.err { border-left-color: var(--red); }
+      .toast-title { font-weight: 600; margin-bottom: 2px; }
+      .toast-msg { color: var(--text-dim); font-size: 11.5px; word-break: break-word; }
+
+      /* Responsive mobile stack */
+      @media (max-width: 900px) {
+        .terminal {
+          height: auto;
+          min-height: 100vh;
+          overflow: visible;
+          grid-template-rows: auto auto auto auto auto;
+        }
+        .workspace {
+          grid-template-columns: minmax(0, 1fr);
+          overflow: visible;
+        }
+        .toolrail { display: none; }
+        .chart-pane {
+          height: 360px;
+          border-bottom: 1px solid var(--border);
+        }
+        .ticket {
+          border-left: none;
+          border-bottom: 1px solid var(--border);
+        }
+        .positions-pane {
+          min-height: 220px;
+        }
+        .brand-sub { display: none; }
+        .topbar {
+          flex-wrap: wrap;
+          padding: 8px 10px;
+          gap: 6px;
+        }
+        .top-actions {
+          flex-wrap: wrap;
+          width: 100%;
+          gap: 6px;
+        }
+        .account-chip {
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="terminal">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="brand-group">
+          <a href="/" class="wordmark" title="Back to Pocket Server">exness</a>
+          <span class="brand-sub">API Terminal · Pocket Server</span>
+        </div>
+        <div class="top-actions">
+          <div class="account-chip mono" id="accountChip">
+            <span class="env-badge" id="accountModeBadge">API</span>
+            <span id="accountIdLabel">#—</span>
+            <span style="color: var(--border-strong);">|</span>
+            <strong id="topBalanceLabel">— USD</strong>
+          </div>
+          <a class="top-btn" href="/exness-test.html">Test Page</a>
+          <button type="button" class="top-btn" id="openAuthBtn">Account</button>
+          <button type="button" class="top-btn yellow" id="refreshAllBtn">Sync</button>
+        </div>
+      </header>
+
+      <!-- Instrument Tab Bar -->
+      <nav class="symbar" aria-label="Instruments" id="symbar">
+        <!-- Populated dynamically -->
+        <button type="button" class="sym-add" id="addSymBtn" title="Add instrument">+</button>
+      </nav>
+
+      <!-- Main 3-Column Trading Workspace -->
+      <div class="workspace">
+        <!-- Left Drawing Tool Rail -->
+        <aside class="toolrail" aria-label="Chart drawing tools">
+          <button type="button" class="tool-btn active" data-tool="crosshair" title="Crosshair">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M2 12h20"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="hline" title="Horizontal price line">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h18"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="trend" title="Trend line (click 2 points)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19 20 5"/><circle cx="4" cy="19" r="2" fill="currentColor"/><circle cx="20" cy="5" r="2" fill="currentColor"/></svg>
+          </button>
+          <div class="tool-sep"></div>
+          <button type="button" class="tool-btn" id="toggleStyleBtn" title="Toggle Candles / Line">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4v16M5 9h4v6H5zM17 3v18M15 7h4v8h-4z"/></svg>
+          </button>
+          <button type="button" class="tool-btn" id="fitChartBtn" title="Reset zoom & fit chart">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          </button>
+          <div class="tool-sep"></div>
+          <button type="button" class="tool-btn" id="clearDrawingsBtn" title="Clear drawn lines">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+          </button>
+        </aside>
+
+        <!-- Center Chart Pane -->
+        <section class="chart-pane">
+          <div class="chart-toolbar">
+            <div class="tf-group" id="tfGroup">
+              <button type="button" class="tf-btn" data-tf="M1">1m</button>
+              <button type="button" class="tf-btn" data-tf="M5">5m</button>
+              <button type="button" class="tf-btn active" data-tf="M15">15m</button>
+              <button type="button" class="tf-btn" data-tf="M30">30m</button>
+              <button type="button" class="tf-btn" data-tf="H1">1h</button>
+              <button type="button" class="tf-btn" data-tf="H4">4h</button>
+              <button type="button" class="tf-btn" data-tf="D1">1d</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="tf-btn active" id="livePollBtn" title="Toggle 2s live P&L & quote updates">Live 2s</button>
+              <span class="mono" style="color:var(--text-muted);font-size:11px;" id="priceSourceTag">Bid / Ask</span>
+            </div>
+          </div>
+
+          <div class="chart-wrap" id="chartWrap">
+            <canvas id="chartCanvas"></canvas>
+            <div class="ohlc-overlay mono" id="ohlcOverlay">
+              <span class="ohlc-sym" id="ovSymbol">—</span>
+              <span id="ovTf" style="color:var(--text-muted);">15m</span>
+              <span id="ovOhlc" style="color:var(--text-dim);"></span>
+            </div>
+            <div class="chart-status-banner" id="chartStatusBanner" style="display:none;">
+              <div class="chart-status-card" id="chartStatusCard"></div>
+            </div>
+          </div>
+
+          <div class="chart-footer mono">
+            <span id="chartInfoText">Drag to pan · Scroll to zoom</span>
+            <span style="display:flex;align-items:center;gap:10px;">
+              <span id="utcClock">--:--:-- UTC</span>
+              <button type="button" class="tf-btn" id="autoScaleBtn" style="padding:1px 5px;color:var(--yellow);">auto</button>
+            </span>
+          </div>
+        </section>
+
+        <!-- Right Order Ticket -->
+        <aside class="ticket" aria-label="Order ticket">
+          <div class="ticket-head">
+            <span id="ticketSymbol">—</span>
+            <span class="mono" style="font-size:11px;color:var(--text-muted);" id="ticketLeverage">—</span>
+          </div>
+
+          <div class="quote-grid">
+            <button type="button" class="quote-btn sell" id="selectSellBtn">
+              <span class="quote-label">Sell</span>
+              <span class="quote-price mono" id="bidPriceLabel">—</span>
+            </button>
+            <button type="button" class="quote-btn buy selected" id="selectBuyBtn">
+              <span class="quote-label">Buy</span>
+              <span class="quote-price mono" id="askPriceLabel">—</span>
+            </button>
+            <div class="spread-pill mono" id="spreadLabel">Spread —</div>
+          </div>
+
+          <div class="ratio-wrap">
+            <div class="ratio-bar">
+              <div class="ratio-sell" id="ratioSellBar" style="width:50%;"></div>
+              <div class="ratio-buy" id="ratioBuyBar" style="width:50%;"></div>
+            </div>
+            <div class="ratio-meta mono">
+              <span id="ratioSellPct" style="color:var(--red);">50%</span>
+              <span style="font-family:Inter,sans-serif;color:var(--text-muted);" title="Share of bullish vs bearish bars in loaded candles">Recent bar ratio</span>
+              <span id="ratioBuyPct" style="color:var(--blue);">50%</span>
+            </div>
+          </div>
+
+          <div class="seg-tabs">
+            <button type="button" class="seg-tab active" data-order-tab="market">Market</button>
+            <button type="button" class="seg-tab" data-order-tab="pending">Pending</button>
+          </div>
+
+          <form id="orderForm" style="display:grid;gap:10px;">
+            <div class="field">
+              <span class="field-label"><span>Volume</span><span>Lots</span></span>
+              <div class="stepper">
+                <input id="volInput" type="text" value="0.01" inputmode="decimal" class="mono" />
+                <button type="button" id="volDownBtn" aria-label="Decrease volume">−</button>
+                <button type="button" id="volUpBtn" aria-label="Increase volume">+</button>
+              </div>
+            </div>
+
+            <div class="field" id="pendingPriceField" style="display:none;">
+              <span class="field-label"><span>Entry price</span><span>Pending</span></span>
+              <div class="stepper">
+                <input id="pendingPriceInput" type="text" placeholder="Not set" inputmode="decimal" class="mono" />
+                <button type="button" disabled>−</button>
+                <button type="button" disabled>+</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label"><span>Take Profit</span><span>Price</span></span>
+              <div class="stepper">
+                <input id="tpInput" type="text" placeholder="Not set" inputmode="decimal" class="mono" />
+                <button type="button" id="tpClearBtn" aria-label="Clear take profit">×</button>
+                <button type="button" id="tpFillBtn" aria-label="Fill take profit from price">◎</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label"><span>Stop Loss</span><span>Price</span></span>
+              <div class="stepper">
+                <input id="slInput" type="text" placeholder="Not set" inputmode="decimal" class="mono" />
+                <button type="button" id="slClearBtn" aria-label="Clear stop loss">×</button>
+                <button type="button" id="slFillBtn" aria-label="Fill stop loss from price">◎</button>
+              </div>
+            </div>
+
+            <label class="confirm-box">
+              <input type="checkbox" id="confirmOrderChk" />
+              <span>Confirm live <strong id="confirmSideText">BUY</strong> request via <span class="mono">/api/exness/positions</span></span>
+            </label>
+
+            <button type="submit" class="exec-btn buy" id="execOrderBtn" disabled>
+              Buy 0.01 lots
+            </button>
+          </form>
+
+          <p class="ticket-note" id="ticketNote">
+            Prices reflect the latest Exness candle snapshot polled through your server's Ed25519 signing proxy. Revoke any API key previously pasted in chat and rotate it in Exness Key Management.
+          </p>
+        </aside>
+      </div>
+
+      <!-- Bottom Positions Drawer -->
+      <section class="positions-pane" aria-label="Positions and orders">
+        <div class="pos-header">
+          <div class="pos-tabs">
+            <button type="button" class="pos-tab active" data-pos-tab="open">Open <span class="pos-count mono" id="openCountBadge">0</span></button>
+            <button type="button" class="pos-tab" data-pos-tab="pending">Pending <span class="pos-count mono" id="pendingCountBadge">0</span></button>
+            <button type="button" class="pos-tab" data-pos-tab="closed">Closed</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;">
+            <span class="mono" style="font-size:11.5px;color:var(--text-dim);">Total P/L, <span id="totalPnlCur">USD</span>: <strong id="totalPnlHeader" style="color:var(--text);">0.00</strong></span>
+            <span class="mono" id="lastSyncText" style="font-size:11px;color:var(--text-muted);">Waiting to sync…</span>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead id="posTableHead"></thead>
+            <tbody id="posTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Bottom Account Metrics Footer -->
+      <footer class="status-bar mono">
+        <div class="metrics-row">
+          <span>Equity:<b id="mEquity">—</b></span>
+          <span>Free Margin:<b id="mFreeMargin">—</b></span>
+          <span>Balance:<b id="mBalance">—</b></span>
+          <span>Margin:<b id="mMargin">—</b></span>
+          <span>Margin level:<b id="mMarginLevel">—</b></span>
+          <span>Floating P/L:<b id="mTotalPnl">—</b></span>
+        </div>
+        <div style="color:var(--text-muted);">
+          <span id="connStatusText">Connecting…</span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Instrument Picker Modal -->
+    <div class="modal-backdrop" id="instModal">
+      <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3>Add instrument</h3>
+          <button type="button" class="top-btn" id="closeInstModalBtn">Close</button>
+        </div>
+        <input type="text" id="instSearchInput" placeholder="Search symbol (e.g. BTC, XAU, EUR, USTEC)…" class="mono" />
+        <div class="inst-list mono" id="instList"></div>
+      </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div class="modal-backdrop" id="authModal">
+      <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3>Pocket Server Session</h3>
+          <button type="button" class="top-btn" id="closeAuthModalBtn">Close</button>
+        </div>
+        <p style="margin:0;color:var(--text-dim);font-size:11.5px;line-height:1.45;">
+          Requests are signed on your server via <span class="mono">/api/exness/*</span>. No API keys are stored in this HTML page.
+        </p>
+        <form id="authLoginForm" style="display:grid;gap:8px;">
+          <input type="email" id="authEmail" placeholder="Email" autocomplete="username" />
+          <input type="password" id="authPass" placeholder="Password" autocomplete="current-password" />
+          <div style="display:flex;gap:8px;">
+            <button type="submit" class="top-btn" style="flex:1;justify-content:center;">Sign in</button>
+            <button type="button" class="top-btn yellow" id="modalSandboxBtn" style="flex:1;justify-content:center;">Sandbox Session</button>
+          </div>
+        </form>
+        <div class="mono" id="authModalMsg" style="font-size:11px;color:var(--text-muted);"></div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast" role="status">
+      <div class="toast-title" id="toastTitle"></div>
+      <div class="toast-msg mono" id="toastMsg"></div>
+    </div>
+
+    <script>
+      (function () {
+        const state = {
+          token: null,
+          userEmail: null,
+          accountId: null,
+          currency: 'USD',
+          leverage: null,
+          instruments: [],
+          tabs: [],
+          activeSymbol: null,
+          timeframe: 'M15',
+          candles: [],
+          latestBid: null,
+          latestAsk: null,
+          conditionsBySym: {}, // { contractSize, quoteCurrency, baseCurrency, pointDigits }
+          quotesBySym: {}, // { bid, ask, time }
+          side: 'buy',
+          orderTab: 'market',
+          posTab: 'open',
+          snapshot: null,
+          closedOrders: [],
+          chartStyle: 'candles', // 'candles' | 'line'
+          tool: 'crosshair', // 'crosshair' | 'hline' | 'trend'
+          drawingsBySym: {},
+          pendingTrendStart: null,
+          hoverIndex: -1,
+          mouseX: -1,
+          mouseY: -1,
+          viewOffset: 0, // bars offset from right
+          viewCount: 90,
+          livePoll: true,
+          pollTimer: null,
+          tickCount: 0,
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const canvas = $('chartCanvas');
+        const ctx = canvas.getContext('2d');
+        const chartWrap = $('chartWrap');
+
+        // Clock
+        setInterval(() => {
+          $('utcClock').textContent = new Date().toISOString().slice(11, 19) + ' UTC';
+        }, 1000);
+
+        let toastTimer = null;
+        function showToast(title, msg, isErr) {
+          $('toastTitle').textContent = title;
+          $('toastMsg').textContent = msg;
+          $('toast').className = 'toast open' + (isErr ? ' err' : '');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => { $('toast').className = 'toast'; }, 4800);
+        }
+
+        function setChartStatus(htmlText) {
+          const banner = $('chartStatusBanner');
+          if (!htmlText) {
+            banner.style.display = 'none';
+            return;
+          }
+          $('chartStatusCard').textContent = htmlText;
+          banner.style.display = 'flex';
+        }
+
+        function formatNum(v, decimals = 2) {
+          const n = Number(v);
+          if (!Number.isFinite(n)) return '—';
+          return n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        }
+
+        function inferDecimals(price) {
+          const p = Number(price);
+          if (!Number.isFinite(p) || p === 0) return 2;
+          if (p < 2) return 5;
+          if (p < 20) return 4;
+          if (p < 500) return 3;
+          return 2;
+        }
+
+        async function apiFetch(path, options = {}) {
+          const headers = Object.assign({}, options.headers || {});
+          if (state.token) headers.Authorization = 'Bearer ' + state.token;
+          if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+          const resp = await fetch(path, Object.assign({}, options, { headers }));
+          const text = await resp.text();
+          let data = {};
+          try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+          return { ok: resp.ok, status: resp.status, data };
+        }
+
+        // Normalize Exness candle formats (both price_type=both and single side)
+        function normalizeCandles(raw) {
+          const arr = (raw && Array.isArray(raw.candles)) ? raw.candles : [];
+          return arr.map((c) => {
+            if (c.bid && c.ask) {
+              return {
+                time: c.time,
+                open: Number(c.bid.open),
+                high: Number(c.bid.high),
+                low: Number(c.bid.low),
+                close: Number(c.bid.close),
+                askClose: Number(c.ask.close),
+                volume: Number(c.volume || 0),
+              };
+            }
+            return {
+              time: c.time,
+              open: Number(c.open),
+              high: Number(c.high),
+              low: Number(c.low),
+              close: Number(c.close),
+              askClose: Number(c.close),
+              volume: Number(c.volume || 0),
+            };
+          }).filter((c) => Number.isFinite(c.open) && Number.isFinite(c.close));
+        }
+
+        // Pick best matching real instrument names from account's instruments list
+        function pickDefaultTabs(list) {
+          const preferredPrefixes = ['BTCUSD', 'USTEC', 'XAUUSD', 'EURUSD'];
+          const chosen = [];
+          for (const pref of preferredPrefixes) {
+            const exact = list.find((s) => s.toUpperCase() === pref)
+              || list.find((s) => s.toUpperCase().startsWith(pref))
+              || list.find((s) => s.toUpperCase().includes(pref.slice(0, 3)));
+            if (exact && !chosen.includes(exact)) chosen.push(exact);
+          }
+          for (const s of list) {
+            if (chosen.length >= 4) break;
+            if (!chosen.includes(s)) chosen.push(s);
+          }
+          return chosen;
+        }
+
+        function renderSymTabs() {
+          const bar = $('symbar');
+          const addBtn = $('addSymBtn');
+          bar.querySelectorAll('.sym-tab').forEach((el) => el.remove());
+          for (const sym of state.tabs) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sym-tab' + (sym === state.activeSymbol ? ' active' : '');
+            const dot = document.createElement('span');
+            dot.className = 'dot';
+            const label = document.createElement('span');
+            label.textContent = sym;
+            btn.appendChild(dot);
+            btn.appendChild(label);
+            btn.addEventListener('click', () => {
+              state.activeSymbol = sym;
+              state.viewOffset = 0;
+              state.pendingTrendStart = null;
+              renderSymTabs();
+              updateTicketHeader();
+              void fetchCandles();
+            });
+            bar.insertBefore(btn, addBtn);
+          }
+        }
+
+        function updateTicketHeader() {
+          const sym = state.activeSymbol || '—';
+          $('ticketSymbol').textContent = sym;
+          $('ovSymbol').textContent = sym;
+          $('ovTf').textContent = state.timeframe;
+          $('ticketLeverage').textContent = state.leverage ? '1:' + state.leverage : '';
+          syncExecButton();
+        }
+
+        function syncExecButton() {
+          const vol = $('volInput').value.trim() || '0.01';
+          const btn = $('execOrderBtn');
+          const isBuy = state.side === 'buy';
+          $('selectBuyBtn').classList.toggle('selected', isBuy);
+          $('selectSellBtn').classList.toggle('selected', !isBuy);
+          $('confirmSideText').textContent = isBuy ? 'BUY' : 'SELL';
+          btn.className = 'exec-btn ' + (isBuy ? 'buy' : 'sell');
+          btn.textContent = (isBuy ? 'Buy ' : 'Sell ') + vol + ' lots';
+          const isMarket = state.orderTab === 'market';
+          btn.disabled = !isMarket || !state.token || !state.activeSymbol || !$('confirmOrderChk').checked;
+        }
+
+        function updateQuoteUI() {
+          const d = inferDecimals(state.latestBid || state.latestAsk || 1);
+          $('bidPriceLabel').textContent = state.latestBid !== null ? formatNum(state.latestBid, d) : '—';
+          $('askPriceLabel').textContent = state.latestAsk !== null ? formatNum(state.latestAsk, d) : '—';
+          if (state.latestBid !== null && state.latestAsk !== null) {
+            const diff = Math.max(0, state.latestAsk - state.latestBid);
+            $('spreadLabel').textContent = diff.toFixed(d) + ' ' + (state.currency || 'USD');
+          } else {
+            $('spreadLabel').textContent = 'Spread —';
+          }
+          // Recent candle bullish/bearish ratio
+          const slice = state.candles.slice(-40);
+          if (slice.length > 0) {
+            const bull = slice.filter((c) => c.close >= c.open).length;
+            const buyPct = Math.round((bull / slice.length) * 100);
+            const sellPct = 100 - buyPct;
+            $('ratioSellBar').style.width = sellPct + '%';
+            $('ratioBuyBar').style.width = buyPct + '%';
+            $('ratioSellPct').textContent = sellPct + '%';
+            $('ratioBuyPct').textContent = buyPct + '%';
+          }
+        }
+
+        function formatSignedPnl(val) {
+          const n = Number(val);
+          if (!Number.isFinite(n)) return '—';
+          return (n > 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // Exact Exness floating P&L formula:
+        // Long (buy): (latestBid - openPrice) * lots * contractSize * conversionRate
+        // Short (sell): (openPrice - latestAsk) * lots * contractSize * conversionRate
+        function computePositionPnl(pos, allPositions) {
+          const sym = pos.instrument;
+          const q = state.quotesBySym[sym];
+          const cond = state.conditionsBySym[sym];
+          const openPrice = Number(pos.open_price);
+          const volume = Number(pos.volume);
+          const isSell = String(pos.direction || '').toLowerCase() === 'sell';
+          const currentPrice = q ? (isSell ? q.ask : q.bid) : null;
+          const swap = Number(pos.swap || 0);
+          const commission = Number(pos.commission || 0);
+
+          if (currentPrice !== null && Number.isFinite(openPrice) && Number.isFinite(volume)) {
+            const contractSize = cond ? Number(cond.contractSize) : null;
+            if (contractSize && Number.isFinite(contractSize)) {
+              let conv = 1;
+              const quoteCur = cond.quoteCurrency || '';
+              const baseCur = cond.baseCurrency || '';
+              const accCur = state.currency || 'USD';
+              if (quoteCur && quoteCur !== accCur) {
+                if (baseCur === accCur && currentPrice > 0) {
+                  conv = 1 / currentPrice;
+                } else if (state.quotesBySym[quoteCur + accCur]) {
+                  conv = state.quotesBySym[quoteCur + accCur].bid;
+                } else if (state.quotesBySym[accCur + quoteCur]) {
+                  const rq = state.quotesBySym[accCur + quoteCur].ask;
+                  conv = rq > 0 ? 1 / rq : 1;
+                }
+              }
+              const rawDiff = isSell ? (openPrice - currentPrice) : (currentPrice - openPrice);
+              const pnl = rawDiff * volume * contractSize * conv + swap + commission;
+              return { currentPrice, pnl, estimated: quoteCur !== accCur && conv === 1 };
+            }
+          }
+
+          // Honest fallback: when there is exactly 1 open position and snapshot reports equity/balance
+          const acc = state.snapshot && state.snapshot.account_state;
+          if (acc && allPositions && allPositions.length === 1) {
+            const eq = Number(acc.equity);
+            const bal = Number(acc.balance);
+            if (Number.isFinite(eq) && Number.isFinite(bal)) {
+              return { currentPrice, pnl: eq - bal, estimated: false };
+            }
+          }
+          return { currentPrice, pnl: null, estimated: false };
+        }
+
+        function updateMetricsFooter() {
+          const acc = state.snapshot && state.snapshot.account_state;
+          const positions = (state.snapshot && Array.isArray(state.snapshot.positions)) ? state.snapshot.positions : [];
+          const cur = state.currency || 'USD';
+          $('totalPnlCur').textContent = cur;
+
+          let totalPnl = 0;
+          let hasAnyPnl = false;
+          for (const p of positions) {
+            const calc = computePositionPnl(p, positions);
+            if (calc.pnl !== null && Number.isFinite(calc.pnl)) {
+              totalPnl += calc.pnl;
+              hasAnyPnl = true;
+            }
+          }
+
+          const pnlHeaderEl = $('totalPnlHeader');
+          const mPnlEl = $('mTotalPnl');
+          if (positions.length === 0) {
+            pnlHeaderEl.textContent = '0.00';
+            pnlHeaderEl.style.color = 'var(--text-dim)';
+            mPnlEl.textContent = '0.00 ' + cur;
+            mPnlEl.style.color = 'var(--text-dim)';
+          } else if (hasAnyPnl) {
+            const txt = formatSignedPnl(totalPnl);
+            const col = totalPnl > 0 ? 'var(--green)' : totalPnl < 0 ? 'var(--red)' : 'var(--text)';
+            pnlHeaderEl.textContent = txt;
+            pnlHeaderEl.style.color = col;
+            mPnlEl.textContent = txt + ' ' + cur;
+            mPnlEl.style.color = col;
+          } else if (acc) {
+            const fallbackPnl = Number(acc.equity) - Number(acc.balance);
+            const txt = formatSignedPnl(fallbackPnl);
+            const col = fallbackPnl > 0 ? 'var(--green)' : fallbackPnl < 0 ? 'var(--red)' : 'var(--text)';
+            pnlHeaderEl.textContent = txt;
+            pnlHeaderEl.style.color = col;
+            mPnlEl.textContent = txt + ' ' + cur;
+            mPnlEl.style.color = col;
+          }
+
+          if (!acc) return;
+          const bal = Number(acc.balance);
+          // Use real-time computed equity when we have live ticks for open positions
+          const eq = (positions.length > 0 && hasAnyPnl) ? (bal + totalPnl) : Number(acc.equity);
+          const used = Number(acc.used_margin);
+          const free = eq - used;
+          const ml = used > 0 ? (100 * eq) / used : null;
+          $('topBalanceLabel').textContent = formatNum(eq, 2) + ' ' + cur;
+          $('mEquity').textContent = formatNum(eq, 2) + ' ' + cur;
+          $('mBalance').textContent = formatNum(bal, 2) + ' ' + cur;
+          $('mMargin').textContent = formatNum(used, 2) + ' ' + cur;
+          $('mFreeMargin').textContent = formatNum(free, 2) + ' ' + cur;
+          $('mMarginLevel').textContent = ml !== null ? formatNum(ml, 2) + '%' : '∞';
+        }
+
+        function renderPositionsTable() {
+          const head = $('posTableHead');
+          const body = $('posTableBody');
+          const positions = (state.snapshot && Array.isArray(state.snapshot.positions)) ? state.snapshot.positions : [];
+          const orders = (state.snapshot && Array.isArray(state.snapshot.orders)) ? state.snapshot.orders : [];
+          $('openCountBadge').textContent = String(positions.length);
+          $('pendingCountBadge').textContent = String(orders.length);
+
+          head.textContent = '';
+          body.textContent = '';
+
+          const hr = document.createElement('tr');
+          const addTh = (txt, isNum) => {
+            const th = document.createElement('th');
+            th.textContent = txt;
+            if (isNum) th.className = 'num';
+            hr.appendChild(th);
+          };
+
+          if (state.posTab === 'open') {
+            const cur = state.currency || 'USD';
+            ['Symbol', 'Type', 'Volume, lot', 'Open price', 'Current price', 'Position', 'Open time', 'Swap, ' + cur, 'P/L, ' + cur, 'Close'].forEach((t, i) => addTh(t, [2, 3, 4, 7, 8, 9].includes(i)));
+            head.appendChild(hr);
+            if (positions.length === 0) {
+              const tr = document.createElement('tr');
+              const td = document.createElement('td');
+              td.colSpan = 10;
+              td.style.color = 'var(--text-muted)';
+              td.style.padding = '16px 12px';
+              td.textContent = 'No open positions on this account.';
+              tr.appendChild(td);
+              body.appendChild(tr);
+              return;
+            }
+            for (const p of positions) {
+              const tr = document.createElement('tr');
+              tr.className = 'mono';
+              const calc = computePositionPnl(p, positions);
+              const cond = state.conditionsBySym[p.instrument];
+              const d = cond ? Number(cond.pointDigits) : inferDecimals(p.open_price || 1);
+
+              const tdSym = document.createElement('td'); tdSym.textContent = p.instrument || '—'; tr.appendChild(tdSym);
+              const isSell = String(p.direction || '').toLowerCase() === 'sell';
+              const tdSide = document.createElement('td'); tdSide.textContent = isSell ? 'Sell' : 'Buy'; tdSide.className = isSell ? 'side-sell' : 'side-buy'; tr.appendChild(tdSide);
+              const tdVol = document.createElement('td'); tdVol.className = 'num'; tdVol.textContent = p.volume || '—'; tr.appendChild(tdVol);
+              const tdOp = document.createElement('td'); tdOp.className = 'num'; tdOp.textContent = p.open_price ? formatNum(p.open_price, d) : '—'; tr.appendChild(tdOp);
+              const tdCur = document.createElement('td'); tdCur.className = 'num'; tdCur.textContent = calc.currentPrice !== null ? formatNum(calc.currentPrice, d) : '—'; tr.appendChild(tdCur);
+              const tdId = document.createElement('td'); tdId.textContent = p.position_id || '—'; tr.appendChild(tdId);
+              const tdTime = document.createElement('td'); tdTime.textContent = p.create_time ? p.create_time.replace('T', ' ').slice(0, 19) : '—'; tr.appendChild(tdTime);
+              const tdSwap = document.createElement('td'); tdSwap.className = 'num'; tdSwap.textContent = p.swap ?? '0'; tr.appendChild(tdSwap);
+
+              const tdPnl = document.createElement('td');
+              tdPnl.className = 'num';
+              tdPnl.style.fontWeight = '600';
+              if (calc.pnl !== null && Number.isFinite(calc.pnl)) {
+                tdPnl.textContent = formatSignedPnl(calc.pnl);
+                tdPnl.style.color = calc.pnl > 0 ? 'var(--green)' : calc.pnl < 0 ? 'var(--red)' : 'var(--text)';
+              } else {
+                tdPnl.textContent = '—';
+                tdPnl.style.color = 'var(--text-muted)';
+              }
+              tr.appendChild(tdPnl);
+
+              const tdAct = document.createElement('td'); tdAct.className = 'num';
+              const cbtn = document.createElement('button');
+              cbtn.type = 'button';
+              cbtn.className = 'close-x';
+              cbtn.textContent = '×';
+              cbtn.title = 'Close position #' + p.position_id;
+              cbtn.addEventListener('click', async () => {
+                if (!confirm('Close ' + (p.direction || '') + ' ' + p.volume + ' ' + p.instrument + ' (#' + p.position_id + ')?')) return;
+                const res = await apiFetch('/api/exness/positions/' + encodeURIComponent(p.position_id) + '?confirmed=true', { method: 'DELETE' });
+                if (res.ok) {
+                  showToast('Close submitted (202 ACK)', 'Position #' + p.position_id, false);
+                  setTimeout(() => void fetchSnapshot(), 1000);
+                } else {
+                  showToast('Close failed', res.data.error || ('HTTP ' + res.status), true);
+                }
+              });
+              tdAct.appendChild(cbtn);
+              tr.appendChild(tdAct);
+              body.appendChild(tr);
+            }
+          } else if (state.posTab === 'pending') {
+            ['Symbol', 'Order ID', 'Type', 'Side', 'Price', 'State', 'Created'].forEach((t, i) => addTh(t, i === 4));
+            head.appendChild(hr);
+            if (orders.length === 0) {
+              const tr = document.createElement('tr');
+              const td = document.createElement('td');
+              td.colSpan = 7;
+              td.style.color = 'var(--text-muted)';
+              td.style.padding = '16px 12px';
+              td.textContent = 'No active pending orders.';
+              tr.appendChild(td);
+              body.appendChild(tr);
+              return;
+            }
+            for (const o of orders) {
+              const tr = document.createElement('tr');
+              tr.className = 'mono';
+              [o.instrument, o.order_id, o.order_type, o.direction, o.price, o.state, (o.create_time || '').replace('T', ' ').slice(0, 19)].forEach((val, idx) => {
+                const td = document.createElement('td');
+                if (idx === 4) td.className = 'num';
+                if (idx === 3) td.className = val === 'sell' ? 'side-sell' : 'side-buy';
+                td.textContent = val || '—';
+                tr.appendChild(td);
+              });
+              body.appendChild(tr);
+            }
+          } else {
+            ['Symbol', 'Order ID', 'Type', 'Side', 'Price', 'State', 'Created'].forEach((t, i) => addTh(t, i === 4));
+            head.appendChild(hr);
+            if (state.closedOrders.length === 0) {
+              const tr = document.createElement('tr');
+              const td = document.createElement('td');
+              td.colSpan = 7;
+              td.style.color = 'var(--text-muted)';
+              td.style.padding = '16px 12px';
+              td.textContent = 'No historical orders returned for the past 7 days.';
+              tr.appendChild(td);
+              body.appendChild(tr);
+              return;
+            }
+            for (const o of state.closedOrders) {
+              const tr = document.createElement('tr');
+              tr.className = 'mono';
+              [o.instrument, o.order_id, o.order_type, o.direction, o.price, o.state, (o.create_time || '').replace('T', ' ').slice(0, 19)].forEach((val, idx) => {
+                const td = document.createElement('td');
+                if (idx === 4) td.className = 'num';
+                if (idx === 3) td.className = val === 'sell' ? 'side-sell' : 'side-buy';
+                td.textContent = val || '—';
+                tr.appendChild(td);
+              });
+              body.appendChild(tr);
+            }
+          }
+        }
+
+        // Canvas Candlestick Chart Engine
+        function getPlotRect() {
+          const rect = chartWrap.getBoundingClientRect();
+          const dpr = window.devicePixelRatio || 1;
+          const targetW = Math.max(10, Math.floor(rect.width * dpr));
+          const targetH = Math.max(10, Math.floor(rect.height * dpr));
+          if (canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          return {
+            w: rect.width,
+            h: rect.height,
+            padTop: 34,
+            padRight: 78,
+            padBottom: 24,
+            padLeft: 8,
+          };
+        }
+
+        function getVisibleSlice() {
+          const total = state.candles.length;
+          if (total === 0) return { list: [], startIdx: 0 };
+          const count = Math.min(total, Math.max(15, state.viewCount));
+          const maxOffset = Math.max(0, total - count);
+          state.viewOffset = Math.max(0, Math.min(maxOffset, state.viewOffset));
+          const endIdx = total - state.viewOffset;
+          const startIdx = Math.max(0, endIdx - count);
+          return { list: state.candles.slice(startIdx, endIdx), startIdx };
+        }
+
+        function computeScale(list) {
+          let lo = Infinity, hi = -Infinity;
+          for (const c of list) {
+            if (c.low < lo) lo = c.low;
+            if (c.high > hi) hi = c.high;
+          }
+          const positions = (state.snapshot && Array.isArray(state.snapshot.positions)) ? state.snapshot.positions : [];
+          for (const p of positions) {
+            if (p.instrument === state.activeSymbol && p.open_price) {
+              const op = Number(p.open_price);
+              if (Number.isFinite(op) && op >= lo * 0.96 && op <= hi * 1.04) {
+                if (op < lo) lo = op;
+                if (op > hi) hi = op;
+              }
+            }
+          }
+          if (!Number.isFinite(lo) || !Number.isFinite(hi)) return { min: 0, max: 1 };
+          const pad = (hi - lo || hi * 0.002 || 1) * 0.1;
+          return { min: lo - pad, max: hi + pad };
+        }
+
+        function drawChart() {
+          const r = getPlotRect();
+          const plotW = r.w - r.padLeft - r.padRight;
+          const plotH = r.h - r.padTop - r.padBottom;
+          ctx.fillStyle = '#0e1519';
+          ctx.fillRect(0, 0, r.w, r.h);
+
+          const { list } = getVisibleSlice();
+          if (list.length === 0) return;
+          const { min, max } = computeScale(list);
+          const range = max - min || 1;
+          const d = inferDecimals(max);
+
+          const yOf = (p) => r.padTop + ((max - p) / range) * plotH;
+          const stepX = plotW / list.length;
+          const xOf = (i) => r.padLeft + stepX * i + stepX / 2;
+
+          // Grid lines + price axis
+          ctx.font = '10.5px "JetBrains Mono", ui-monospace, monospace';
+          ctx.textBaseline = 'middle';
+          const hTicks = 7;
+          for (let t = 0; t <= hTicks; t++) {
+            const p = min + (range * t) / hTicks;
+            const y = Math.round(yOf(p)) + 0.5;
+            ctx.strokeStyle = 'rgba(38, 52, 62, 0.72)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(r.padLeft, y);
+            ctx.lineTo(r.w - r.padRight, y);
+            ctx.stroke();
+
+            ctx.fillStyle = '#7b8a94';
+            ctx.textAlign = 'left';
+            ctx.fillText(formatNum(p, d), r.w - r.padRight + 6, y);
+          }
+
+          // Vertical time ticks
+          const vStep = Math.max(1, Math.floor(list.length / 8));
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          for (let i = 0; i < list.length; i += vStep) {
+            const x = Math.round(xOf(i)) + 0.5;
+            ctx.strokeStyle = 'rgba(38, 52, 62, 0.55)';
+            ctx.beginPath();
+            ctx.moveTo(x, r.padTop);
+            ctx.lineTo(x, r.h - r.padBottom);
+            ctx.stroke();
+
+            const dt = (list[i].time || '').slice(11, 16);
+            ctx.fillStyle = '#7b8a94';
+            ctx.fillText(dt || (list[i].time || '').slice(5, 10), x, r.h - r.padBottom + 6);
+          }
+
+          // Axis border
+          ctx.strokeStyle = '#233038';
+          ctx.beginPath();
+          ctx.moveTo(r.w - r.padRight + 0.5, 0);
+          ctx.lineTo(r.w - r.padRight + 0.5, r.h);
+          ctx.moveTo(0, r.h - r.padBottom + 0.5);
+          ctx.lineTo(r.w, r.h - r.padBottom + 0.5);
+          ctx.stroke();
+
+          // Candles or Line (Exness blue bullish / red bearish)
+          if (state.chartStyle === 'line') {
+            ctx.strokeStyle = '#228be6';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            list.forEach((c, i) => {
+              const x = xOf(i), y = yOf(c.close);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+          } else {
+            const bodyW = Math.max(2, Math.min(12, stepX * 0.66));
+            for (let i = 0; i < list.length; i++) {
+              const c = list[i];
+              const isBull = c.close >= c.open;
+              const col = isBull ? '#228be6' : '#eb483f';
+              const x = xOf(i);
+              const yH = yOf(c.high), yL = yOf(c.low);
+              const yO = yOf(c.open), yC = yOf(c.close);
+              ctx.strokeStyle = col;
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(Math.round(x) + 0.5, yH);
+              ctx.lineTo(Math.round(x) + 0.5, yL);
+              ctx.stroke();
+
+              ctx.fillStyle = col;
+              const top = Math.min(yO, yC);
+              const height = Math.max(1.5, Math.abs(yC - yO));
+              ctx.fillRect(x - bodyW / 2, top, bodyW, height);
+            }
+          }
+
+          // User drawings (horizontal lines & trendlines)
+          const drawings = state.drawingsBySym[state.activeSymbol] || [];
+          ctx.strokeStyle = '#f5c400';
+          ctx.lineWidth = 1.25;
+          for (const dr of drawings) {
+            if (dr.type === 'hline') {
+              const y = yOf(dr.price);
+              ctx.save();
+              ctx.setLineDash([5, 4]);
+              ctx.beginPath();
+              ctx.moveTo(r.padLeft, y);
+              ctx.lineTo(r.w - r.padRight, y);
+              ctx.stroke();
+              ctx.restore();
+            } else if (dr.type === 'trend') {
+              const i1 = list.findIndex((c) => c.time === dr.t1);
+              const i2 = list.findIndex((c) => c.time === dr.t2);
+              if (i1 !== -1 && i2 !== -1) {
+                ctx.beginPath();
+                ctx.moveTo(xOf(i1), yOf(dr.p1));
+                ctx.lineTo(xOf(i2), yOf(dr.p2));
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Latest Bid dashed line drawn beneath position badges so P/L text stays crisp
+          const last = list[list.length - 1];
+          const bidPrice = (state.latestBid !== null && Number.isFinite(state.latestBid)) ? state.latestBid : last.close;
+          const bidY = yOf(bidPrice);
+          ctx.save();
+          ctx.setLineDash([2, 2]);
+          ctx.strokeStyle = '#eb483f';
+          ctx.beginPath();
+          ctx.moveTo(r.padLeft, bidY);
+          ctx.lineTo(r.w - r.padRight, bidY);
+          ctx.stroke();
+          ctx.restore();
+
+          // Open position entry lines for active symbol with Exness-style live P/L badge
+          const positions = (state.snapshot && Array.isArray(state.snapshot.positions)) ? state.snapshot.positions : [];
+          for (const p of positions) {
+            if (p.instrument !== state.activeSymbol || !p.open_price) continue;
+            const op = Number(p.open_price);
+            if (!Number.isFinite(op)) continue;
+            const y = yOf(op);
+            if (y < r.padTop || y > r.h - r.padBottom) continue;
+            const isSell = String(p.direction || '').toLowerCase() === 'sell';
+            const lineCol = isSell ? '#eb483f' : '#228be6';
+            const calc = computePositionPnl(p, positions);
+            const cur = state.currency || 'USD';
+
+            ctx.save();
+            ctx.strokeStyle = lineCol;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.moveTo(r.padLeft, y);
+            ctx.lineTo(r.w - r.padRight, y);
+            ctx.stroke();
+            ctx.restore();
+
+            // Right axis open price tag
+            ctx.fillStyle = lineCol;
+            ctx.fillRect(r.w - r.padRight + 1, y - 9, r.padRight - 2, 18);
+            ctx.fillStyle = '#fff';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(formatNum(op, d), r.w - r.padRight + 6, y);
+
+            // Split Exness-style badge: [ 0.01 ] [ +0.19 USD ]
+            const volText = String(p.volume || '');
+            const pnlText = calc.pnl !== null ? (formatSignedPnl(calc.pnl) + ' ' + cur) : '—';
+            const pnlCol = calc.pnl !== null ? (calc.pnl > 0 ? '#20c997' : calc.pnl < 0 ? '#eb483f' : '#9aa7b0') : '#9aa7b0';
+            const volW = Math.max(40, ctx.measureText(volText).width + 14);
+            const pnlW = Math.max(76, ctx.measureText(pnlText).width + 16);
+            const totalW = volW + pnlW;
+            const bx = r.w - r.padRight - totalW - 8;
+
+            ctx.fillStyle = lineCol;
+            ctx.fillRect(bx, y - 9, volW, 18);
+            ctx.fillStyle = '#0e1519';
+            ctx.fillRect(bx + volW, y - 9, pnlW, 18);
+            ctx.strokeStyle = lineCol;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bx + 0.5, y - 8.5, totalW - 1, 17);
+
+            ctx.fillStyle = '#fff';
+            ctx.textAlign = 'center';
+            ctx.fillText(volText, bx + volW / 2, y);
+            ctx.fillStyle = pnlCol;
+            ctx.fillText(pnlText, bx + volW + pnlW / 2, y);
+          }
+
+          // Right-axis Bid price tag
+          ctx.fillStyle = '#eb483f';
+          ctx.fillRect(r.w - r.padRight + 1, bidY - 9, r.padRight - 2, 18);
+          ctx.fillStyle = '#fff';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(formatNum(bidPrice, d), r.w - r.padRight + 6, bidY);
+
+          // Crosshair
+          if (state.hoverIndex >= 0 && state.hoverIndex < list.length && state.mouseY >= r.padTop && state.mouseY <= r.h - r.padBottom) {
+            const cx = Math.round(xOf(state.hoverIndex)) + 0.5;
+            const cy = Math.round(state.mouseY) + 0.5;
+            ctx.save();
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = 'rgba(190, 205, 215, 0.45)';
+            ctx.beginPath();
+            ctx.moveTo(cx, r.padTop);
+            ctx.lineTo(cx, r.h - r.padBottom);
+            ctx.moveTo(r.padLeft, cy);
+            ctx.lineTo(r.w - r.padRight, cy);
+            ctx.stroke();
+            ctx.restore();
+
+            const hoverPrice = max - ((cy - r.padTop) / plotH) * range;
+            ctx.fillStyle = '#2c3d47';
+            ctx.fillRect(r.w - r.padRight + 1, cy - 9, r.padRight - 2, 18);
+            ctx.fillStyle = '#eef2f5';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(formatNum(hoverPrice, d), r.w - r.padRight + 6, cy);
+          }
+
+          // Update top OHLC overlay
+          const activeCandle = (state.hoverIndex >= 0 && state.hoverIndex < list.length) ? list[state.hoverIndex] : last;
+          const pct = activeCandle.open ? ((activeCandle.close - activeCandle.open) / activeCandle.open) * 100 : 0;
+          const colHex = activeCandle.close >= activeCandle.open ? '#228be6' : '#eb483f';
+          const ov = $('ovOhlc');
+          ov.textContent =
+            'O ' + formatNum(activeCandle.open, d) +
+            '  H ' + formatNum(activeCandle.high, d) +
+            '  L ' + formatNum(activeCandle.low, d) +
+            '  C ' + formatNum(activeCandle.close, d) +
+            '  (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)';
+          ov.style.color = colHex;
+        }
+
+        // Data Fetchers
+        async function fetchStatusAndInstruments() {
+          const stRes = await apiFetch('/api/exness/status');
+          if (!stRes.ok || !stRes.data.configured) {
+            $('connStatusText').textContent = 'Exness credentials not configured';
+            setChartStatus('Configure EXNESS_API_KEY, EXNESS_SECRET_KEY, and EXNESS_ACCOUNT_ID in Secrets or on /exness-test.html.');
+            return false;
+          }
+          state.accountId = stRes.data.accountId;
+          $('accountIdLabel').textContent = '#' + state.accountId;
+          $('connStatusText').textContent = 'Connected · ' + (stRes.data.cachedAccessPoint?.url || stRes.data.mainHost);
+
+          const accRes = await apiFetch('/api/exness/account');
+          if (accRes.ok && accRes.data && accRes.data.data) {
+            const ad = accRes.data.data;
+            if (ad.currency) state.currency = String(ad.currency);
+            if (ad.leverage) state.leverage = String(ad.leverage);
+            if (ad.account_type || ad.mode) {
+              const modeLabel = String(ad.account_type || ad.mode);
+              $('accountModeBadge').textContent = modeLabel.length > 10 ? modeLabel.slice(0, 10) : modeLabel;
+            }
+          }
+          const instRes = await apiFetch('/api/exness/instruments');
+          if (instRes.ok && instRes.data && instRes.data.data) {
+            const rawList = instRes.data.data;
+            const arr = Array.isArray(rawList.instruments)
+              ? rawList.instruments.map((x) => (typeof x === 'string' ? x : x.name || x.instrument || '')).filter(Boolean)
+              : Array.isArray(rawList)
+                ? rawList.map((x) => (typeof x === 'string' ? x : x.name || '')).filter(Boolean)
+                : [];
+            state.instruments = arr;
+            if (state.tabs.length === 0 && arr.length > 0) {
+              state.tabs = pickDefaultTabs(arr);
+              state.activeSymbol = state.tabs[0];
+              renderSymTabs();
+              updateTicketHeader();
+            }
+          } else {
+            // Fallback single tab if instruments endpoint failed
+            setChartStatus(instRes.data?.error || 'Could not load instrument list from Exness API.');
+          }
+          return true;
+        }
+
+        async function ensureConditions(symbol) {
+          if (!state.token || !symbol || state.conditionsBySym[symbol]) return;
+          const res = await apiFetch('/api/exness/instruments/' + encodeURIComponent(symbol) + '/conditions');
+          if (res.ok && res.data && res.data.data) {
+            const c = res.data.data;
+            state.conditionsBySym[symbol] = {
+              contractSize: Number(c.contract_size || 1),
+              quoteCurrency: String(c.quote_currency || ''),
+              baseCurrency: String(c.base_currency || ''),
+              pointDigits: Number.isFinite(Number(c.point_digits)) ? Number(c.point_digits) : 2,
+            };
+          }
+        }
+
+        async function fetchLiveQuote(symbol) {
+          if (!state.token || !symbol) return;
+          const nowIso = new Date().toISOString().slice(0, 19) + 'Z';
+          const qs = new URLSearchParams({
+            instrument: symbol,
+            timeframe: 'S1',
+            price_type: 'both',
+            from: nowIso,
+            count: '-2',
+          });
+          const res = await apiFetch('/api/exness/candles?' + qs.toString());
+          if (!res.ok) return;
+          const parsed = normalizeCandles(res.data.data);
+          if (parsed.length === 0) return;
+          const last = parsed[parsed.length - 1];
+          state.quotesBySym[symbol] = { bid: last.close, ask: last.askClose ?? last.close, time: last.time };
+          if (symbol === state.activeSymbol) {
+            state.latestBid = last.close;
+            state.latestAsk = last.askClose ?? last.close;
+            if (state.candles.length > 0) {
+              const tip = state.candles[state.candles.length - 1];
+              tip.close = last.close;
+              tip.askClose = last.askClose ?? last.close;
+              if (last.close > tip.high) tip.high = last.close;
+              if (last.close < tip.low) tip.low = last.close;
+            }
+            updateQuoteUI();
+          }
+          updateMetricsFooter();
+          renderPositionsTable();
+          drawChart();
+        }
+
+        async function fetchCandles() {
+          if (!state.token || !state.activeSymbol) return;
+          const requestedSymbol = state.activeSymbol;
+          await ensureConditions(requestedSymbol);
+          const nowIso = new Date().toISOString().slice(0, 19) + 'Z';
+          const qs = new URLSearchParams({
+            instrument: requestedSymbol,
+            timeframe: state.timeframe,
+            price_type: 'both',
+            from: nowIso,
+            count: '-150',
+          });
+          const res = await apiFetch('/api/exness/candles?' + qs.toString());
+          if (!res.ok) {
+            setChartStatus(res.data?.error || ('Candle fetch failed (HTTP ' + res.status + ').'));
+            return;
+          }
+          if (requestedSymbol !== state.activeSymbol) return;
+          const parsed = normalizeCandles(res.data.data);
+          state.candles = parsed;
+          if (parsed.length === 0) {
+            setChartStatus('No candles returned for ' + state.activeSymbol + ' (' + state.timeframe + ').');
+          } else {
+            setChartStatus(null);
+            const last = parsed[parsed.length - 1];
+            const prevQ = state.quotesBySym[requestedSymbol];
+            if (!prevQ || !prevQ.time || String(last.time || '') >= String(prevQ.time)) {
+              state.latestBid = last.close;
+              state.latestAsk = last.askClose ?? last.close;
+              state.quotesBySym[requestedSymbol] = { bid: last.close, ask: last.askClose ?? last.close, time: last.time };
+            } else {
+              // Keep fresher S1 live tick on top of the latest candle tip
+              last.close = prevQ.bid;
+              last.askClose = prevQ.ask;
+              if (prevQ.bid > last.high) last.high = prevQ.bid;
+              if (prevQ.bid < last.low) last.low = prevQ.bid;
+              state.latestBid = prevQ.bid;
+              state.latestAsk = prevQ.ask;
+            }
+          }
+          updateQuoteUI();
+          updateMetricsFooter();
+          renderPositionsTable();
+          drawChart();
+        }
+
+        async function fetchSnapshot() {
+          if (!state.token) return;
+          const res = await apiFetch('/api/exness/snapshot');
+          if (res.ok && res.data && res.data.data) {
+            state.snapshot = res.data.data;
+            const positions = Array.isArray(state.snapshot.positions) ? state.snapshot.positions : [];
+            const syms = Array.from(new Set(positions.map((p) => p.instrument).filter(Boolean)));
+            for (const sym of syms) {
+              await ensureConditions(sym);
+            }
+            updateMetricsFooter();
+            renderPositionsTable();
+            drawChart();
+            $('lastSyncText').textContent = 'Synced ' + new Date().toISOString().slice(11, 19) + ' UTC';
+          }
+        }
+
+        async function fetchClosedOrders() {
+          if (!state.token) return;
+          const from = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19) + 'Z';
+          const qs = new URLSearchParams({ from, limit: '50' });
+          const res = await apiFetch('/api/exness/history/orders?' + qs.toString());
+          if (res.ok && res.data && res.data.data) {
+            state.closedOrders = Array.isArray(res.data.data.orders) ? res.data.data.orders : [];
+            renderPositionsTable();
+          }
+        }
+
+        async function syncAll() {
+          if (!state.token) return;
+          const ok = await fetchStatusAndInstruments();
+          if (ok) {
+            await fetchCandles();
+            await fetchSnapshot();
+            if (state.posTab === 'closed') await fetchClosedOrders();
+          }
+        }
+
+        let isPollingBusy = false;
+        function startPolling() {
+          clearInterval(state.pollTimer);
+          state.pollTimer = setInterval(async () => {
+            if (!state.livePoll || !state.token || isPollingBusy) return;
+            isPollingBusy = true;
+            try {
+              state.tickCount += 1;
+              await fetchSnapshot();
+              const positions = (state.snapshot && Array.isArray(state.snapshot.positions)) ? state.snapshot.positions : [];
+              const quoteSyms = Array.from(new Set([state.activeSymbol, ...positions.map((p) => p.instrument)].filter(Boolean)));
+              // Refresh live 1-second quote for active symbol + every symbol with an open position
+              for (const sym of quoteSyms) {
+                await fetchLiveQuote(sym);
+              }
+              // Refresh full chart bars every ~10 seconds so new candles appear
+              if (state.tickCount % 5 === 0) {
+                await fetchCandles();
+              }
+            } finally {
+              isPollingBusy = false;
+            }
+          }, 2000);
+        }
+
+        // Interaction bindings
+        let dragging = false;
+        let dragStartX = 0;
+        let dragStartOffset = 0;
+
+        canvas.addEventListener('mousedown', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const r = getPlotRect();
+          const { list } = getVisibleSlice();
+          if (list.length === 0) return;
+
+          if (state.tool === 'hline' || state.tool === 'trend') {
+            const { min, max } = computeScale(list);
+            const plotH = r.h - r.padTop - r.padBottom;
+            const plotW = r.w - r.padLeft - r.padRight;
+            const price = max - ((my - r.padTop) / plotH) * (max - min);
+            const idx = Math.max(0, Math.min(list.length - 1, Math.floor(((mx - r.padLeft) / plotW) * list.length)));
+            if (!state.drawingsBySym[state.activeSymbol]) state.drawingsBySym[state.activeSymbol] = [];
+            if (state.tool === 'hline') {
+              state.drawingsBySym[state.activeSymbol].push({ type: 'hline', price });
+              drawChart();
+            } else if (!state.pendingTrendStart) {
+              state.pendingTrendStart = { t1: list[idx].time, p1: price };
+              showToast('Trend line', 'Click second point on chart', false);
+            } else {
+              state.drawingsBySym[state.activeSymbol].push({
+                type: 'trend',
+                t1: state.pendingTrendStart.t1,
+                p1: state.pendingTrendStart.p1,
+                t2: list[idx].time,
+                p2: price,
+              });
+              state.pendingTrendStart = null;
+              drawChart();
+            }
+            return;
+          }
+          dragging = true;
+          dragStartX = e.clientX;
+          dragStartOffset = state.viewOffset;
+        });
+
+        window.addEventListener('mouseup', () => { dragging = false; });
+
+        canvas.addEventListener('mousemove', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          state.mouseX = mx;
+          state.mouseY = my;
+          const r = getPlotRect();
+          const plotW = r.w - r.padLeft - r.padRight;
+          const { list } = getVisibleSlice();
+          if (dragging && list.length > 0) {
+            const dx = e.clientX - dragStartX;
+            const stepX = plotW / list.length;
+            state.viewOffset = dragStartOffset + Math.round(dx / Math.max(2, stepX));
+          }
+          if (list.length > 0 && mx >= r.padLeft && mx <= r.w - r.padRight) {
+            state.hoverIndex = Math.max(0, Math.min(list.length - 1, Math.floor(((mx - r.padLeft) / plotW) * list.length)));
+          } else {
+            state.hoverIndex = -1;
+          }
+          drawChart();
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+          state.hoverIndex = -1;
+          drawChart();
+        });
+
+        canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const delta = e.deltaY > 0 ? 10 : -10;
+          state.viewCount = Math.max(20, Math.min(150, state.viewCount + delta));
+          drawChart();
+        }, { passive: false });
+
+        window.addEventListener('resize', drawChart);
+
+        // Toolbar controls
+        document.querySelectorAll('.tf-btn[data-tf]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.tf-btn[data-tf]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.timeframe = btn.dataset.tf;
+            state.viewOffset = 0;
+            updateTicketHeader();
+            void fetchCandles();
+          });
+        });
+
+        document.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.tool-btn[data-tool]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.tool = btn.dataset.tool;
+            state.pendingTrendStart = null;
+          });
+        });
+
+        $('toggleStyleBtn').addEventListener('click', () => {
+          state.chartStyle = state.chartStyle === 'candles' ? 'line' : 'candles';
+          drawChart();
+        });
+        $('fitChartBtn').addEventListener('click', () => {
+          state.viewOffset = 0;
+          state.viewCount = 90;
+          drawChart();
+        });
+        $('autoScaleBtn').addEventListener('click', () => {
+          state.viewOffset = 0;
+          drawChart();
+        });
+        $('clearDrawingsBtn').addEventListener('click', () => {
+          state.drawingsBySym[state.activeSymbol] = [];
+          drawChart();
+        });
+        $('livePollBtn').addEventListener('click', () => {
+          state.livePoll = !state.livePoll;
+          $('livePollBtn').classList.toggle('active', state.livePoll);
+          $('livePollBtn').textContent = state.livePoll ? 'Live 2s' : 'Paused';
+        });
+
+        // Order Ticket
+        $('selectSellBtn').addEventListener('click', () => { state.side = 'sell'; syncExecButton(); });
+        $('selectBuyBtn').addEventListener('click', () => { state.side = 'buy'; syncExecButton(); });
+        $('volInput').addEventListener('input', syncExecButton);
+        $('confirmOrderChk').addEventListener('change', syncExecButton);
+        $('volDownBtn').addEventListener('click', () => {
+          const v = Math.max(0.01, (parseFloat($('volInput').value) || 0.01) - 0.01);
+          $('volInput').value = v.toFixed(2);
+          syncExecButton();
+        });
+        $('volUpBtn').addEventListener('click', () => {
+          const v = Math.min(100, (parseFloat($('volInput').value) || 0.01) + 0.01);
+          $('volInput').value = v.toFixed(2);
+          syncExecButton();
+        });
+        $('tpClearBtn').addEventListener('click', () => { $('tpInput').value = ''; });
+        $('slClearBtn').addEventListener('click', () => { $('slInput').value = ''; });
+        $('tpFillBtn').addEventListener('click', () => {
+          const p = state.side === 'buy' ? state.latestAsk : state.latestBid;
+          if (p) $('tpInput').value = (state.side === 'buy' ? p * 1.002 : p * 0.998).toFixed(inferDecimals(p));
+        });
+        $('slFillBtn').addEventListener('click', () => {
+          const p = state.side === 'buy' ? state.latestAsk : state.latestBid;
+          if (p) $('slInput').value = (state.side === 'buy' ? p * 0.998 : p * 1.002).toFixed(inferDecimals(p));
+        });
+
+        document.querySelectorAll('.seg-tab[data-order-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.seg-tab[data-order-tab]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.orderTab = btn.dataset.orderTab;
+            $('pendingPriceField').style.display = state.orderTab === 'pending' ? 'grid' : 'none';
+            $('ticketNote').textContent = state.orderTab === 'pending'
+              ? 'Pending orders require the /orders endpoint. Switch to Market to submit a signed position request.'
+              : 'Prices reflect the latest Exness candle snapshot polled through your server\'s Ed25519 signing proxy.';
+            syncExecButton();
+          });
+        });
+
+        $('orderForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const payload = {
+            instrument: state.activeSymbol,
+            side: state.side,
+            volume: $('volInput').value.trim(),
+            confirmed: $('confirmOrderChk').checked,
+          };
+          if ($('tpInput').value.trim()) payload.take_profit_price = $('tpInput').value.trim();
+          if ($('slInput').value.trim()) payload.stop_loss_price = $('slInput').value.trim();
+          $('confirmOrderChk').checked = false;
+          syncExecButton();
+          const res = await apiFetch('/api/exness/positions', { method: 'POST', body: JSON.stringify(payload) });
+          if (res.ok) {
+            const opId = res.data?.data?.operation_id || '';
+            showToast('Order submitted (202 ACK)', (state.side.toUpperCase() + ' ' + payload.volume + ' ' + state.activeSymbol + (opId ? ' · op ' + opId : '')), false);
+            setTimeout(() => void fetchSnapshot(), 1200);
+          } else {
+            showToast('Order rejected', res.data?.error || ('HTTP ' + res.status), true);
+          }
+        });
+
+        // Position tabs
+        document.querySelectorAll('.pos-tab[data-pos-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.pos-tab[data-pos-tab]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.posTab = btn.dataset.posTab;
+            if (state.posTab === 'closed') void fetchClosedOrders();
+            renderPositionsTable();
+          });
+        });
+
+        // Instrument Picker Modal
+        function renderInstList(filter) {
+          const box = $('instList');
+          box.textContent = '';
+          const q = (filter || '').trim().toUpperCase();
+          const matches = state.instruments.filter((s) => !q || s.toUpperCase().includes(q)).slice(0, 80);
+          if (matches.length === 0) {
+            const empty = document.createElement('div');
+            empty.style.color = 'var(--text-muted)';
+            empty.style.padding = '12px';
+            empty.textContent = 'No matching instruments.';
+            box.appendChild(empty);
+            return;
+          }
+          for (const sym of matches) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'inst-item';
+            const left = document.createElement('span'); left.textContent = sym;
+            const right = document.createElement('span'); right.style.color = 'var(--text-muted)'; right.textContent = state.tabs.includes(sym) ? 'Open' : 'Add';
+            btn.appendChild(left); btn.appendChild(right);
+            btn.addEventListener('click', () => {
+              if (!state.tabs.includes(sym)) state.tabs.push(sym);
+              state.activeSymbol = sym;
+              state.viewOffset = 0;
+              $('instModal').classList.remove('open');
+              renderSymTabs();
+              updateTicketHeader();
+              void fetchCandles();
+            });
+            box.appendChild(btn);
+          }
+        }
+        $('addSymBtn').addEventListener('click', () => {
+          $('instSearchInput').value = '';
+          renderInstList('');
+          $('instModal').classList.add('open');
+        });
+        $('closeInstModalBtn').addEventListener('click', () => $('instModal').classList.remove('open'));
+        $('instSearchInput').addEventListener('input', (e) => renderInstList(e.target.value));
+
+        // Auth Modal
+        $('openAuthBtn').addEventListener('click', () => {
+          $('authModalMsg').textContent = state.userEmail ? 'Active: ' + state.userEmail : 'Signed out';
+          $('authModal').classList.add('open');
+        });
+        $('closeAuthModalBtn').addEventListener('click', () => $('authModal').classList.remove('open'));
+        $('modalSandboxBtn').addEventListener('click', async () => {
+          await launchSandbox();
+          $('authModal').classList.remove('open');
+        });
+        $('authLoginForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const res = await apiFetch('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email: $('authEmail').value.trim(), password: $('authPass').value }),
+          });
+          if (res.ok && res.data.token) {
+            state.token = res.data.token;
+            state.userEmail = res.data.user.email;
+            $('authPass').value = '';
+            $('authModal').classList.remove('open');
+            await syncAll();
+          } else {
+            $('authModalMsg').textContent = res.data.error || 'Sign-in failed.';
+          }
+        });
+
+        $('refreshAllBtn').addEventListener('click', () => void syncAll());
+
+        async function launchSandbox() {
+          setChartStatus('Connecting to Pocket Server Exness proxy…');
+          const res = await apiFetch('/api/auth/sandbox', { method: 'POST' });
+          if (res.ok && res.data.token) {
+            state.token = res.data.token;
+            state.userEmail = res.data.user.email;
+            await syncAll();
+            startPolling();
+          } else {
+            setChartStatus('Unable to start session. Click Account to sign in.');
+          }
+        }
+
+        renderPositionsTable();
+        syncExecButton();
+        void launchSandbox();
+      })();
+    </script>
+  </body>
+</html>

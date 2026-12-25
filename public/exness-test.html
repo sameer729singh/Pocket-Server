@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Exness API Test Page — Pocket Server</title>
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-2: #f1f5f9;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --accent: #2563eb;
+        --accent-hover: #1d4ed8;
+        --ok: #059669;
+        --err: #dc2626;
+        --warn-bg: #fffbeb;
+        --warn-border: #fcd34d;
+        --warn-text: #92400e;
+        --code-bg: #0f172a;
+        --code-text: #e2e8f0;
+      }
+      html.dark {
+        --bg: #0b1120;
+        --surface: #0f172a;
+        --surface-2: #111827;
+        --border: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #3b82f6;
+        --accent-hover: #2563eb;
+        --ok: #34d399;
+        --err: #f87171;
+        --warn-bg: rgba(120, 53, 15, 0.22);
+        --warn-border: rgba(180, 83, 9, 0.55);
+        --warn-text: #fde68a;
+        --code-bg: #060a13;
+        --code-text: #e2e8f0;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .brand {
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: -0.01em;
+      }
+      .brand span {
+        color: var(--muted);
+        font-weight: 400;
+        margin-left: 8px;
+        font-size: 13px;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 24px 20px 60px;
+        display: grid;
+        gap: 20px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px 18px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .warn-box {
+        background: var(--warn-bg);
+        border: 1px solid var(--warn-border);
+        color: var(--warn-text);
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 12.5px;
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .sub {
+        margin: 0 0 14px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .grid-5 {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (max-width: 720px) {
+        header {
+          padding: 12px 14px;
+          flex-wrap: wrap;
+        }
+        .brand span {
+          display: none;
+        }
+        main {
+          padding: 16px 12px 48px;
+        }
+        .grid-2, .grid-3, .grid-5 {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        dl div {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 2px;
+        }
+        dd {
+          text-align: left;
+        }
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      input, select {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text);
+        font-size: 12.5px;
+      }
+      input:focus, select:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: -1px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .between {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      button, .link-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 13px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      button:hover, .link-btn:hover { background: var(--surface-2); }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      button.primary:hover { background: var(--accent-hover); }
+      button.danger {
+        color: var(--err);
+        border-color: color-mix(in srgb, var(--err) 40%, var(--border));
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .check-label {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--text);
+        cursor: pointer;
+      }
+      .check-label input { width: auto; margin-top: 2px; }
+      .meta-line {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .status-ok { color: var(--ok); font-weight: 600; }
+      .status-err { color: var(--err); font-weight: 600; }
+      pre {
+        margin: 10px 0 0;
+        background: var(--code-bg);
+        color: var(--code-text);
+        border-radius: 10px;
+        padding: 14px;
+        overflow: auto;
+        max-height: 420px;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      dl {
+        margin: 0;
+        display: grid;
+        gap: 6px;
+        font-size: 12.5px;
+      }
+      dl div {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 6px;
+      }
+      dl div:last-child { border-bottom: none; padding-bottom: 0; }
+      dt { color: var(--muted); }
+      dd { margin: 0; text-align: right; word-break: break-all; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">Pocket Server<span>/ Exness API HTML Test Page</span></div>
+      <div class="row">
+        <a class="link-btn" href="/exness-terminal.html">WebTerminal UI</a>
+        <a class="link-btn" href="/">Back to App</a>
+        <button type="button" id="themeBtn">Light mode</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="warn-box">
+        <strong>Security notice:</strong> Never hardcode live Exness API keys or signing keys in HTML or paste them in chat. If a live key was previously shared in chat, revoke and replace it in Exness Personal Area &rarr; Key Management. This test page sends requests through your server's authenticated <span class="mono">/api/exness/*</span> Ed25519 signing proxy; session tokens stay in memory only.
+      </div>
+
+      <!-- 1. Auth & Connection Status -->
+      <section class="grid-2">
+        <div class="card">
+          <div class="between" style="margin-bottom: 8px;">
+            <h2>1. Session</h2>
+            <span id="authState" class="meta-line">Signed out</span>
+          </div>
+          <p class="sub">Start an isolated sandbox session or sign in with your Pocket Server account to call <span class="mono">/api/exness/*</span>.</p>
+          <form id="loginForm" style="display: grid; gap: 10px;">
+            <label>Email
+              <input id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com" />
+            </label>
+            <label>Password
+              <input id="loginPass" type="password" autocomplete="current-password" placeholder="Password" />
+            </label>
+            <div class="row">
+              <button type="submit">Sign in</button>
+              <button type="button" class="primary" id="sandboxBtn">Start sandbox session</button>
+              <button type="button" id="logoutBtn" disabled>Sign out</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="between" style="margin-bottom: 8px;">
+            <h2>2. Exness Status</h2>
+            <button type="button" id="refreshStatusBtn" disabled>Refresh</button>
+          </div>
+          <dl>
+            <div><dt>Configured</dt><dd id="stConfigured" class="mono">—</dd></div>
+            <div><dt>Source</dt><dd id="stSource" class="mono">—</dd></div>
+            <div><dt>Account ID</dt><dd id="stAccount" class="mono">—</dd></div>
+            <div><dt>API key hint</dt><dd id="stKey" class="mono">—</dd></div>
+            <div><dt>Main Gateway</dt><dd id="stMainHost" class="mono">api.exness.com</dd></div>
+            <div><dt>Alt Gateway</dt><dd id="stAltHost" class="mono">api.exness-api.com</dd></div>
+            <div><dt>Cached Access Point</dt><dd id="stAp" class="mono">—</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- 2. Optional Vault Config -->
+      <section class="card">
+        <h2>3. Configure Vault Credentials (Optional)</h2>
+        <p class="sub">Skip this if <span class="mono">EXNESS_API_KEY</span>, <span class="mono">EXNESS_SECRET_KEY</span>, and <span class="mono">EXNESS_ACCOUNT_ID</span> are already configured in server Secrets.</p>
+        <form id="configForm" style="display: grid; gap: 10px;">
+          <div class="grid-3">
+            <label>Account ID (digits)
+              <input id="cfgAccount" type="text" inputmode="numeric" required placeholder="e.g. 21000216242" class="mono" />
+            </label>
+            <label>Main Gateway host
+              <input id="cfgMainHost" type="text" value="api.exness.com" required class="mono" />
+            </label>
+            <label>Alternative Gateway host
+              <input id="cfgAltHost" type="text" value="api.exness-api.com" required class="mono" />
+            </label>
+          </div>
+          <div class="grid-2">
+            <label>API Key
+              <input id="cfgApiKey" type="password" autocomplete="off" required placeholder="exnsk-..." class="mono" />
+            </label>
+            <label>Ed25519 Signing Key (128-hex or PKCS#8 PEM)
+              <input id="cfgSecretKey" type="password" autocomplete="off" required placeholder="128-character hex or PEM" class="mono" />
+            </label>
+          </div>
+          <div class="row">
+            <button type="submit" class="primary" id="saveCfgBtn" disabled>Save encrypted credentials</button>
+            <button type="button" class="danger" id="delCfgBtn" disabled>Remove vaulted keys</button>
+            <span id="cfgFeedback" class="meta-line"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- 3. Read Endpoint Tests -->
+      <section class="card">
+        <h2>4. Test Read Endpoints</h2>
+        <p class="sub">Calls the server-side Ed25519 signer and displays exact HTTP status, latency, and JSON payload.</p>
+
+        <div class="row" style="margin-bottom: 14px;">
+          <button type="button" class="primary" data-action="discover" disabled>Discover Access Point</button>
+          <button type="button" data-action="account" disabled>Account Details</button>
+          <button type="button" data-action="snapshot" disabled>Trading Snapshot</button>
+          <button type="button" data-action="limits" disabled>API Limits</button>
+          <button type="button" data-action="instruments" disabled>List Instruments</button>
+          <button type="button" data-action="orders" disabled>Orders History</button>
+          <button type="button" data-action="deals" disabled>Deals History</button>
+        </div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 14px; display: grid; gap: 12px;">
+          <div class="grid-5">
+            <label>Instrument
+              <input id="mktInstrument" type="text" value="EURUSD" class="mono" />
+            </label>
+            <label>Timeframe
+              <select id="mktTimeframe" class="mono">
+                <option value="M1">M1</option>
+                <option value="M5">M5</option>
+                <option value="M15">M15</option>
+                <option value="M30">M30</option>
+                <option value="H1" selected>H1</option>
+                <option value="H4">H4</option>
+                <option value="D1">D1</option>
+              </select>
+            </label>
+            <label>Price type
+              <select id="mktPriceType" class="mono">
+                <option value="bid" selected>bid</option>
+                <option value="ask">ask</option>
+                <option value="both">both</option>
+              </select>
+            </label>
+            <label>From (ISO-8601)
+              <input id="mktFrom" type="text" class="mono" />
+            </label>
+            <label>Count
+              <input id="mktCount" type="number" value="10" class="mono" />
+            </label>
+          </div>
+          <div class="row">
+            <button type="button" data-action="conditions" disabled>Instrument Conditions</button>
+            <button type="button" class="primary" data-action="candles" disabled>Fetch Candles</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Guarded Trade Test -->
+      <section class="card">
+        <h2>5. Live Trade &amp; Operation Check</h2>
+        <p class="sub">Trading mutations require checking confirmation explicitly before sending a signed 202 ACK request.</p>
+        <div class="grid-2">
+          <form id="openPosForm" style="display: grid; gap: 10px;">
+            <div class="grid-3">
+              <label>Instrument
+                <input id="openInst" type="text" value="EURUSD" required class="mono" />
+              </label>
+              <label>Side
+                <select id="openSide" class="mono">
+                  <option value="buy">buy</option>
+                  <option value="sell">sell</option>
+                </select>
+              </label>
+              <label>Volume
+                <input id="openVol" type="text" value="0.01" required class="mono" />
+              </label>
+            </div>
+            <label class="check-label">
+              <input type="checkbox" id="openConfirm" />
+              <span>I confirm sending this live open-position request.</span>
+            </label>
+            <button type="submit" class="primary" id="openBtn" disabled>Submit Open Position</button>
+          </form>
+
+          <div style="display: grid; gap: 12px;">
+            <form id="closePosForm" style="display: grid; gap: 8px;">
+              <div class="grid-2">
+                <label>Position ID
+                  <input id="closeId" type="text" inputmode="numeric" required placeholder="e.g. 12345678" class="mono" />
+                </label>
+                <label>Partial volume (optional)
+                  <input id="closeVol" type="text" placeholder="Full close if empty" class="mono" />
+                </label>
+              </div>
+              <label class="check-label">
+                <input type="checkbox" id="closeConfirm" />
+                <span>I confirm closing this live position.</span>
+              </label>
+              <button type="submit" class="danger" id="closeBtn" disabled>Close Position</button>
+            </form>
+
+            <div class="row">
+              <input id="opIdInput" type="text" placeholder="operation_id from 202 ACK" class="mono" style="flex: 1; min-width: 180px;" />
+              <button type="button" data-action="operation" disabled>Check Operation</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Output -->
+      <section class="card">
+        <div class="between">
+          <div>
+            <h2>Response Inspector</h2>
+            <div id="respMeta" class="meta-line mono">No request executed yet.</div>
+          </div>
+          <div class="row">
+            <button type="button" id="copyRespBtn">Copy JSON</button>
+            <button type="button" id="clearRespBtn">Clear</button>
+          </div>
+        </div>
+        <pre id="respOutput" class="mono">{}</pre>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        let token = null;
+        let lastRaw = '{}';
+
+        const $ = (id) => document.getElementById(id);
+        $('mktFrom').value = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 19) + 'Z';
+
+        // Theme toggle
+        $('themeBtn').addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          $('themeBtn').textContent = isDark ? 'Light mode' : 'Dark mode';
+        });
+
+        function setAuthState(label, signedIn) {
+          $('authState').textContent = label;
+          $('authState').className = signedIn ? 'meta-line status-ok' : 'meta-line';
+          $('logoutBtn').disabled = !signedIn;
+          $('refreshStatusBtn').disabled = !signedIn;
+          $('saveCfgBtn').disabled = !signedIn;
+          $('delCfgBtn').disabled = !signedIn;
+          document.querySelectorAll('button[data-action]').forEach((btn) => {
+            btn.disabled = !signedIn;
+          });
+          syncTradeButtons();
+        }
+
+        function syncTradeButtons() {
+          $('openBtn').disabled = !token || !$('openConfirm').checked;
+          $('closeBtn').disabled = !token || !$('closeConfirm').checked;
+        }
+        $('openConfirm').addEventListener('change', syncTradeButtons);
+        $('closeConfirm').addEventListener('change', syncTradeButtons);
+
+        function showResult(label, status, latencyMs, payload, isOk) {
+          const codePart = payload && payload.exnessError && payload.exnessError.code !== null
+            ? ' | code ' + payload.exnessError.code + (payload.exnessError.errorName ? ' (' + payload.exnessError.errorName + ')' : '')
+            : '';
+          const meta = $('respMeta');
+          meta.textContent = label + ' | HTTP ' + status + (latencyMs !== undefined ? ' | ' + latencyMs + ' ms' : '') + codePart;
+          meta.className = 'meta-line mono ' + (isOk ? 'status-ok' : 'status-err');
+          lastRaw = JSON.stringify(payload, null, 2);
+          $('respOutput').textContent = lastRaw;
+          if (isOk && payload && payload.data && typeof payload.data === 'object' && payload.data.operation_id) {
+            $('opIdInput').value = String(payload.data.operation_id);
+          }
+        }
+
+        async function apiFetch(path, options = {}) {
+          const headers = Object.assign({}, options.headers || {});
+          if (token) headers.Authorization = 'Bearer ' + token;
+          if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+          const started = performance.now();
+          const resp = await fetch(path, Object.assign({}, options, { headers }));
+          const latencyMs = Math.round(performance.now() - started);
+          const text = await resp.text();
+          let json = null;
+          try { json = text ? JSON.parse(text) : {}; } catch { json = { raw: text }; }
+          return { ok: resp.ok, status: resp.status, latencyMs, data: json };
+        }
+
+        async function refreshStatus() {
+          if (!token) return;
+          const res = await apiFetch('/api/exness/status');
+          if (!res.ok) {
+            showResult('GET /api/exness/status', res.status, res.latencyMs, res.data, false);
+            return;
+          }
+          const s = res.data;
+          $('stConfigured').textContent = s.configured ? 'Yes' : 'No';
+          $('stSource').textContent = s.source || 'none';
+          $('stAccount').textContent = s.accountId ? '#' + s.accountId : '—';
+          $('stKey').textContent = s.maskedApiKey || '—';
+          $('stMainHost').textContent = s.mainHost || 'api.exness.com';
+          $('stAltHost').textContent = s.altHost || 'api.exness-api.com';
+          $('stAp').textContent = s.cachedAccessPoint && s.cachedAccessPoint.url ? s.cachedAccessPoint.url : 'Not discovered yet';
+          if (s.accountId && !$('cfgAccount').value) $('cfgAccount').value = s.accountId;
+        }
+
+        $('sandboxBtn').addEventListener('click', async () => {
+          const res = await apiFetch('/api/auth/sandbox', { method: 'POST' });
+          if (res.ok && res.data.token) {
+            token = res.data.token;
+            setAuthState('Sandbox: ' + (res.data.user.email || 'active'), true);
+            await refreshStatus();
+            showResult('POST /api/auth/sandbox', res.status, res.latencyMs, { ok: true, user: res.data.user }, true);
+          } else {
+            showResult('POST /api/auth/sandbox', res.status, res.latencyMs, res.data, false);
+          }
+        });
+
+        $('loginForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = $('loginEmail').value.trim();
+          const password = $('loginPass').value;
+          const res = await apiFetch('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password }),
+          });
+          if (res.ok && res.data.token) {
+            token = res.data.token;
+            $('loginPass').value = '';
+            setAuthState('Signed in: ' + res.data.user.email, true);
+            await refreshStatus();
+            showResult('POST /api/auth/login', res.status, res.latencyMs, { ok: true, user: res.data.user }, true);
+          } else {
+            showResult('POST /api/auth/login', res.status, res.latencyMs, res.data, false);
+          }
+        });
+
+        $('logoutBtn').addEventListener('click', async () => {
+          try { await apiFetch('/api/auth/logout', { method: 'POST' }); } catch {}
+          token = null;
+          setAuthState('Signed out', false);
+        });
+
+        $('refreshStatusBtn').addEventListener('click', refreshStatus);
+
+        $('configForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          $('cfgFeedback').textContent = 'Validating and encrypting...';
+          const res = await apiFetch('/api/exness/config', {
+            method: 'POST',
+            body: JSON.stringify({
+              accountId: $('cfgAccount').value.trim(),
+              mainHost: $('cfgMainHost').value.trim(),
+              altHost: $('cfgAltHost').value.trim(),
+              apiKey: $('cfgApiKey').value.trim(),
+              secretKey: $('cfgSecretKey').value.trim(),
+            }),
+          });
+          $('cfgApiKey').value = '';
+          $('cfgSecretKey').value = '';
+          if (res.ok) {
+            $('cfgFeedback').textContent = 'Saved encrypted credentials.';
+            $('cfgFeedback').className = 'meta-line status-ok';
+            await refreshStatus();
+          } else {
+            $('cfgFeedback').textContent = res.data.error || 'Save failed.';
+            $('cfgFeedback').className = 'meta-line status-err';
+          }
+          showResult('POST /api/exness/config', res.status, res.latencyMs, res.data, res.ok);
+        });
+
+        $('delCfgBtn').addEventListener('click', async () => {
+          const res = await apiFetch('/api/exness/config', { method: 'DELETE' });
+          await refreshStatus();
+          $('cfgFeedback').textContent = res.ok ? 'Vaulted keys removed.' : 'Remove failed.';
+          $('cfgFeedback').className = res.ok ? 'meta-line' : 'meta-line status-err';
+          showResult('DELETE /api/exness/config', res.status, res.latencyMs, res.data, res.ok);
+        });
+
+        async function runAction(action) {
+          if (!token) return;
+          const inst = encodeURIComponent($('mktInstrument').value.trim().toUpperCase());
+          let path = '';
+          let method = 'GET';
+          if (action === 'discover') { path = '/api/exness/discover'; method = 'POST'; }
+          else if (action === 'account') path = '/api/exness/account';
+          else if (action === 'snapshot') path = '/api/exness/snapshot';
+          else if (action === 'limits') path = '/api/exness/limits';
+          else if (action === 'instruments') path = '/api/exness/instruments';
+          else if (action === 'conditions') path = '/api/exness/instruments/' + inst + '/conditions';
+          else if (action === 'candles') {
+            const qs = new URLSearchParams({
+              instrument: $('mktInstrument').value.trim().toUpperCase(),
+              timeframe: $('mktTimeframe').value,
+              price_type: $('mktPriceType').value,
+              from: $('mktFrom').value.trim(),
+              count: $('mktCount').value.trim() || '10',
+            });
+            path = '/api/exness/candles?' + qs.toString();
+          } else if (action === 'orders') path = '/api/exness/history/orders';
+          else if (action === 'deals') path = '/api/exness/history/deals';
+          else if (action === 'operation') {
+            const opId = $('opIdInput').value.trim();
+            if (!opId) {
+              showResult('Operation status', 400, 0, { error: 'Enter an operation_id first.' }, false);
+              return;
+            }
+            path = '/api/exness/operations/' + encodeURIComponent(opId);
+          }
+
+          const res = await apiFetch(path, { method });
+          showResult(method + ' ' + path, res.status, res.latencyMs, res.data, res.ok);
+          if (action === 'discover' && res.ok) await refreshStatus();
+        }
+
+        document.querySelectorAll('button[data-action]').forEach((btn) => {
+          btn.addEventListener('click', () => runAction(btn.dataset.action));
+        });
+
+        $('openPosForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const res = await apiFetch('/api/exness/positions', {
+            method: 'POST',
+            body: JSON.stringify({
+              instrument: $('openInst').value.trim().toUpperCase(),
+              side: $('openSide').value,
+              volume: $('openVol').value.trim(),
+              confirmed: $('openConfirm').checked,
+            }),
+          });
+          $('openConfirm').checked = false;
+          syncTradeButtons();
+          showResult('POST /api/exness/positions', res.status, res.latencyMs, res.data, res.ok);
+        });
+
+        $('closePosForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const id = $('closeId').value.trim();
+          const qs = new URLSearchParams({ confirmed: $('closeConfirm').checked ? 'true' : 'false' });
+          const vol = $('closeVol').value.trim();
+          if (vol) qs.set('volume', vol);
+          const path = '/api/exness/positions/' + encodeURIComponent(id) + '?' + qs.toString();
+          const res = await apiFetch(path, { method: 'DELETE' });
+          $('closeConfirm').checked = false;
+          syncTradeButtons();
+          showResult('DELETE ' + path, res.status, res.latencyMs, res.data, res.ok);
+        });
+
+        $('copyRespBtn').addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(lastRaw); } catch {}
+        });
+        $('clearRespBtn').addEventListener('click', () => {
+          lastRaw = '{}';
+          $('respOutput').textContent = '{}';
+          $('respMeta').textContent = 'Cleared.';
+          $('respMeta').className = 'meta-line mono';
+        });
+      })();
+    </script>
+  </body>
+</html>

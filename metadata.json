@@ -1,0 +1,6 @@
+{
+  "name": "Pocket Server",
+  "description": "Mobile-friendly backend hosting platform for deploying, managing, and monitoring Python and Node.js servers with live logs, health checks, encrypted secrets, and cloud/phone execution modes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
